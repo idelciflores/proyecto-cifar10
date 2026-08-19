@@ -3,46 +3,59 @@ import tensorflow as tf
 import numpy as np
 from PIL import Image
 
-# Lista de clases basada en el dataset CIFAR-10
-categorias_etiquetas = [
-    'avion', 'auto', 'pajaro', 'gato', 'ciervo', 
-    'perro', 'rana', 'caballo', 'barco', 'camion'
+# Configuración de la interfaz 
+st.set_page_config(
+    page_title="Clasificador CIFAR-10",
+    page_icon="",
+    layout="centered"
+)
+
+# Clases del modelo CIFAR-10
+LABELS = [
+    'Avión', 'Automóvil', 'Pájaro', 'Gato', 'Ciervo',
+    'Perro', 'Rana', 'Caballo', 'Barco', 'Camión'
 ]
 
-# Carga del modelo previamente entrenado
-clasificador_cifar = tf.keras.models.load_model('modelo_cifar10.h5')
+# Carga optimizada del modelo en caché para mayor rapidez 
+@st.cache_resource
+def obtener_modelo():
+    return tf.keras.models.load_model('modelo_cifar10.h5')
 
-# Configuración de la interfaz
-st.title("Clasificador de Imagenes - Proyecto UTH")
-st.write("Estudiante: Idelci Flores")
+clasificador = obtener_modelo()
 
-# Selección de entrada: archivo o camara
-archivo_subido = st.file_uploader("Subir imagen:", type=["jpg", "png"])
-foto_camara = st.camera_input("O usar la camara:")
+# Encabezado principal 
+st.title("Clasificador de Imágenes - CIFAR 10")
+st.caption("Desarrollado por: Idelci Flores | Proyecto UTH")
 
-foto_final = None
+st.write("Sube una imagen desde tu dispositivo o toma una foto directa con la cámara:")
 
-if archivo_subido is not None:
-    foto_final = Image.open(archivo_subido)
-elif foto_camara is not None:
-    foto_final = Image.open(foto_camara)
+# Entradas de medios 
+archivo = st.file_uploader("Seleccionar archivo", type=["jpg", "jpeg", "png"])
+camara = st.camera_input("Capturar foto")
 
-# Procesamiento de la imagen seleccionada
-if foto_final is not None:
-    st.image(foto_final, caption='Imagen capturada', use_column_width=True)
+# Prioridad de entrada
+entrada_imagen = archivo if archivo else camara
+
+# Procesamiento y clasificación 
+if entrada_imagen:
+    # Cargar y asegurar 3 canales de color (RGB)
+    imagen = Image.open(entrada_imagen).convert("RGB")
     
-    # Redimensionar la imagen para que coincida con el modelo (32x32)
-    foto_procesada = foto_final.resize((32, 32))
-    datos_imagen = np.array(foto_procesada) / 255.0
-    datos_imagen = datos_imagen.reshape((1, 32, 32, 3))
+    st.image(imagen, caption="Imagen a analizar", use_container_width=True)
     
-    # Realizar prediccion
-    resultado_prediccion = clasificador_cifar.predict(datos_imagen)
-    indice_maximo = np.argmax(resultado_prediccion)
+    # Preparación de matriz para el modelo (32x32)
+    img_resized = imagen.resize((32, 32))
+    img_tensor = np.array(img_resized, dtype=np.float32) / 255.0
+    img_tensor = np.expand_dims(img_tensor, axis=0)
     
-    clase_detectada = categorias_etiquetas[indice_maximo]
-    nivel_confianza = np.max(resultado_prediccion)
-    
-    # Mostrar resultados en pantalla
-    st.write(f"Objeto detectado: {clase_detectada}")
-    st.write(f"Nivel de confianza: {nivel_confianza:.2f}")
+    # Predicción
+    with st.spinner("Analizando imagen..."):
+        prediccion = clasificador.predict(img_tensor)
+        indice = np.argmax(prediccion[0])
+        confianza = prediccion[0][indice] * 100
+
+    # Resultados 
+    st.markdown("---")
+    st.subheader("Resultados del Análisis")
+    st.success(f"**Predicción:** {LABELS[indice]}")
+    st.info(f"**Nivel de Certeza:** {confianza:.2f}%")
