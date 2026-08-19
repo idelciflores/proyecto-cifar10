@@ -14,7 +14,7 @@ clasificador_cifar = tf.keras.models.load_model('modelo_cifar10.h5')
 
 # Configuración de la interfaz
 st.title("Clasificador de Imagenes - Proyecto UTH")
-st.write("Estudiante: [TU NOMBRE]")
+st.write("Estudiante: Idelci Flores")
 
 # Selección de entrada: archivo o camara
 archivo_subido = st.file_uploader("Subir imagen:", type=["jpg", "png"])
